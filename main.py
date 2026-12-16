@@ -60,7 +60,13 @@ def main() -> int:
     assert 1 <= len(text) <= 200, (
         f"entry must be 1-200 characters, got {len(text)}"
     )
-    output_path.write_bytes((text + "\n").encode("utf-8"))
+    payload = (text + "\n").encode("utf-8")
+    # Read back what landed on disk: a short write must fail loudly here,
+    # not surface later as a truncated entry at grading time.
+    output_path.write_bytes(payload)
+    if output_path.read_bytes() != payload:
+        print(f"FAIL: read-back mismatch at {output_path}", file=sys.stderr)
+        return 1
     print(f"wrote {output_path} ({len(text)} chars)")
     return 0
 
